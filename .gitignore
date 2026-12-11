@@ -1,0 +1,12 @@
+*.log
+*.bak
+*.bak-*
+.DS_Store
+Thumbs.db
+
+# 个人真实语料不入库
+corpus/zh.txt
+corpus/*.real.txt
+
+# 生产用热词表不入库（反查可还原个人语料用词）
+frspec/frspec_zh32k.pt

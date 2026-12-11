@@ -1,0 +1,17 @@
+# Elise 1.2 = sglang-qwen4:p2 (see Dockerfile) + local memory patches, all env-gated:
+#   qwen3_vl.py        low-memory vision tower for large images     SGLANG_VIT_LEAN_MIN_PATCHES
+#                      vision blocks streamed from pinned host RAM   SGLANG_VIT_STREAM_WEIGHTS
+#   load_model_utils.py  position tables sized to --context-length   SGLANG_ELISE_TRIM_ROPE
+#   qwen4_exp.py       token embedding table in pinned host memory   SGLANG_QWEN4_OFFLOAD_TOKEN_EMBED
+#   qwen4_exp_mtp.py   draft model drops its unused own lm_head      SGLANG_MTP_DROP_OWN_HEAD
+#   eagle_worker_v2.py FR-Spec head built without a full-head clone  (always on)
+# The patched files are in elise/, the same changes as diffs in patches/elise-*.diff.
+# Build: docker build -f Dockerfile.elise -t sglang-qwen4:p8 -t elise-sglang:1.2 .
+FROM sglang-qwen4:p2
+ARG SRT=/sgl-workspace/sglang/python/sglang/srt
+COPY elise/qwen3_vl.py elise/qwen4_exp.py elise/qwen4_exp_mtp.py ${SRT}/models/
+COPY elise/eagle_worker_v2.py ${SRT}/speculative/
+COPY elise/load_model_utils.py ${SRT}/model_executor/model_runner_components/
+RUN /opt/sglang/bin/python -m py_compile ${SRT}/models/qwen3_vl.py ${SRT}/models/qwen4_exp.py \
+      ${SRT}/models/qwen4_exp_mtp.py ${SRT}/speculative/eagle_worker_v2.py \
+      ${SRT}/model_executor/model_runner_components/load_model_utils.py
